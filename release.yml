@@ -1,0 +1,22 @@
+# Builds the app with the newest Electron and publishes the installer to the public
+# workspace-releases repository. The code in this repository stays private.
+# Run it from your repository's Actions tab.
+name: Release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install
+      - run: npm install electron@latest --save-dev
+      - run: npm version 1.0.${{ github.run_number }} --no-git-tag-version --allow-same-version
+      - run: npx electron-builder --win nsis --publish always --config.publish.owner=${{ github.repository_owner }} --config.publish.repo=workspace-releases
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
