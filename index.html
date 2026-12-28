@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>ArkzeBrowser</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      background: #11111b;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #cdd6f4;
+    }
+    #sidebar {
+      width: 124px;
+      background: #181825;
+      border-right: 1px solid #313244;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px 8px;
+      flex-shrink: 0;
+      gap: 8px;
+      height: 100%;
+    }
+    .sidebar-header { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #a6adc8; }
+    .sidebar-action-btn {
+      width: 96px; padding: 6px; border: none; border-radius: 8px;
+      font-weight: 600; font-size: 11px; cursor: pointer; flex-shrink: 0;
+    }
+    #closeAllBtn { background: #313244; color: #f38ba8; border: 1px solid #45475a; }
+    #closeAllBtn:hover { background: #45475a; border-color: #f38ba8; }
+    #addBtn, #newTabBtn { background: #89b4fa; color: #11111b; }
+    #addBtn:hover, #newTabBtn:hover { background: #b4befe; }
+    #addForm { display: none; flex-direction: column; gap: 4px; width: 96px; flex-shrink: 0; }
+    #addInput {
+      width: 100%; padding: 5px 6px; border-radius: 6px; border: 1px solid #89b4fa;
+      background: #11111b; color: #cdd6f4; font-size: 11px; outline: none;
+    }
+    .add-form-btns { display: flex; gap: 4px; }
+    .add-form-btns button { flex: 1; padding: 4px; border: none; border-radius: 5px; font-size: 10px; font-weight: 600; cursor: pointer; }
+    #confirmAddBtn { background: #a6e3a1; color: #11111b; }
+    #cancelAddBtn { background: #313244; color: #cdd6f4; }
+    #extBtn, #settingsBtn { background: #313244; color: #cdd6f4; border: 1px solid #45475a; }
+    #extBtn:hover, #extBtn.active, #settingsBtn:hover, #settingsBtn.active { background: #45475a; border-color: #89b4fa; }
+    #logoContainer {
+      display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%;
+      margin-top: 6px; flex: 1; overflow-y: auto; padding-bottom: 8px;
+    }
+    .sidebar-item { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; }
+    .sidebar-remove-btn {
+      width: 18px; height: 18px; border-radius: 50%; background: #313244; color: #f38ba8;
+      border: 1px solid #45475a; font-size: 10px; font-weight: bold; cursor: pointer; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; line-height: 1; padding: 0;
+    }
+    .sidebar-remove-btn:hover { background: #f38ba8; color: #11111b; border-color: #f38ba8; }
+    .logo-box {
+      width: 64px; height: 64px; background: #313244; border: 2px solid transparent; border-radius: 14px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer;
+      padding: 6px; flex-shrink: 0;
+    }
+    .logo-box:hover { background: #45475a; }
+    .logo-box img { width: 40px; height: 40px; border-radius: 6px; object-fit: contain; }
+    .fallback-icon {
+      width: 40px; height: 40px; border-radius: 6px; background: #45475a; color: #89b4fa;
+      font-weight: 700; font-size: 18px; display: flex; align-items: center; justify-content: center;
+    }
+    .logo-box span {
+      font-size: 10px; margin-top: 4px; max-width: 100%; overflow: hidden;
+      text-overflow: ellipsis; white-space: nowrap; color: #bac2de;
+    }
+    #mainColumn { flex: 1; height: 100%; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+    #topExtensionBar {
+      height: 38px; background: #181825; border-bottom: 1px solid #313244; padding: 0 14px;
+      display: flex; align-items: center; gap: 10px; flex-shrink: 0; width: 100%;
+    }
+    #emptyTopUrlBar { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+    #topUrlInput {
+      flex: 1; min-width: 0; width: 100%; height: 26px; background: #11111b; border: 1px solid #313244;
+      border-radius: 13px; padding: 0 12px; color: #cdd6f4; font-size: 12px; outline: none;
+    }
+    #topUrlInput:focus { border-color: #89b4fa; }
+    .window-ext-strip { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    .pinned-ext-btn {
+      width: 24px; height: 24px; border-radius: 5px; border: none; background: transparent;
+      display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 3px; flex-shrink: 0;
+    }
+    .pinned-ext-btn:hover, .pinned-ext-btn.active { background: #313244; }
+    .pinned-ext-btn img { width: 16px; height: 16px; border-radius: 3px; }
+    #extPopupContainer {
+      position: fixed; width: 360px; height: 480px; background: #202124;
+      border: 1px solid #45475a; border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      display: none; flex-direction: column; overflow: hidden; z-index: 1000;
+    }
+    #extPopupHeader {
+      height: 30px; background: #181825; padding: 0 10px; display: flex; align-items: center;
+      justify-content: space-between; border-bottom: 1px solid #313244; font-size: 12px; color: #cdd6f4;
+    }
+    #closePopupBtn { background: transparent; border: none; color: #a6adc8; cursor: pointer; font-size: 13px; }
+    #closePopupBtn:hover { color: #f38ba8; }
+    #extPopupBody { flex: 1; width: 100%; height: 100%; display: flex; }
+    #extPopupBody webview { flex: 1; width: 100%; height: 100%; background: white; }
+    #workspace { flex: 1; width: 100%; padding: 14px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    #emptyState { text-align: center; color: #6c7086; }
+    #emptyState h2 { font-size: 20px; margin-bottom: 8px; color: #a6adc8; }
+    #gridContainer { display: grid; width: 100%; height: 100%; gap: 14px; }
+    .mini-window {
+      display: flex; flex-direction: column; background: #1e1e2e; border: 1px solid #45475a;
+      border-radius: 10px; overflow: hidden; width: 100%; height: 100%;
+    }
+    .window-header {
+      height: 36px; background: #181825; padding: 0 8px; display: flex; align-items: center;
+      gap: 6px; border-bottom: 1px solid #313244; flex-shrink: 0;
+    }
+    .nav-btn { background: transparent; border: none; color: #a6adc8; cursor: pointer; width: 24px; height: 24px; border-radius: 5px; font-size: 13px; flex-shrink: 0; }
+    .nav-btn:hover { background: #313244; color: #cdd6f4; }
+    .close-win-btn:hover { background: #313244; color: #f38ba8; }
+    .star-btn { font-size: 15px; color: #6c7086; }
+    .star-btn.starred { color: #f9e2af; }
+    .url-input {
+      flex: 1; min-width: 0; height: 24px; background: #11111b; border: 1px solid #313244;
+      border-radius: 12px; padding: 0 10px; color: #cdd6f4; font-size: 12px; outline: none;
+    }
+    .url-input:focus { border-color: #89b4fa; }
+    webview { flex: 1; width: 100%; height: 100%; background: white; }
+    .ext-page { flex: 1; background: #202124; color: #e8eaed; overflow-y: auto; display: flex; flex-direction: column; }
+    .ext-top-bar { background: #292a2d; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #3c4043; gap: 12px; flex-wrap: wrap; }
+    .ext-top-bar h1 { font-size: 18px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+    .ext-actions { display: flex; align-items: center; gap: 8px; }
+    .ext-store-bar { background: #292a2d; padding: 12px 24px; border-bottom: 1px solid #3c4043; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .store-input { flex: 1; min-width: 220px; height: 32px; background: #202124; border: 1px solid #5f6368; border-radius: 4px; padding: 0 10px; color: #e8eaed; font-size: 13px; outline: none; }
+    .store-input:focus { border-color: #8ab4f8; }
+    .ext-toast { font-size: 12px; color: #8ab4f8; }
+    .chrome-btn { background: #8ab4f8; color: #202124; border: none; border-radius: 4px; padding: 7px 14px; font-size: 13px; font-weight: 500; cursor: pointer; }
+    .chrome-btn:hover { background: #aecbfa; }
+    .chrome-btn:disabled { opacity: 0.5; cursor: default; }
+    .chrome-danger-btn { background: #f28b82; color: #202124; border: none; border-radius: 4px; padding: 7px 14px; font-size: 13px; font-weight: 500; cursor: pointer; }
+    .chrome-danger-btn:hover { background: #f6aea9; }
+    .chrome-outline-btn { background: transparent; color: #8ab4f8; border: 1px solid #5f6368; border-radius: 4px; padding: 6px 14px; font-size: 13px; font-weight: 500; cursor: pointer; }
+    .chrome-outline-btn:hover { background: rgba(138, 180, 248, 0.08); }
+    .chrome-outline-btn:disabled { opacity: 0.5; cursor: default; }
+    .ext-grid { padding: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; max-width: 1100px; width: 100%; margin: 0 auto; }
+    .ext-card { background: #292a2d; border: 1px solid #3c4043; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+    .ext-card-top { display: flex; gap: 14px; }
+    .ext-icon { width: 40px; height: 40px; border-radius: 8px; background: #3c4043; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; overflow: hidden; }
+    .ext-icon img { width: 28px; height: 28px; }
+    .ext-info h3 { font-size: 15px; font-weight: 500; color: #e8eaed; margin-bottom: 4px; }
+    .ext-version { font-size: 12px; color: #9aa0a6; margin-left: 6px; font-weight: 400; }
+    .ext-desc { font-size: 13px; color: #9aa0a6; line-height: 1.4; }
+    .ext-card-bottom { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid #3c4043; gap: 8px; }
+    .ext-card-btns { display: flex; align-items: center; gap: 8px; }
+    .switch { position: relative; display: inline-block; width: 34px; height: 18px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background-color: #5f6368; transition: .2s; border-radius: 18px; }
+    .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 2px; bottom: 2px; background-color: #e8eaed; transition: .2s; border-radius: 50%; }
+    input:checked + .slider { background-color: #8ab4f8; }
+    input:checked + .slider:before { transform: translateX(16px); background-color: #202124; }
+    .settings-wrap { padding: 24px; max-width: 720px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .stat-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #3c4043; font-size: 14px; }
+    .stat-val { font-weight: 600; color: #8ab4f8; }
+  </style>
+</head>
+<body>
+  <aside id="sidebar">
+    <div class="sidebar-header">Sites</div>
+    <button id="newTabBtn" class="sidebar-action-btn">+ New Tab</button>
+    <button id="addBtn" class="sidebar-action-btn">+ Add Site</button>
+    <div id="addForm">
+      <input type="text" id="addInput" placeholder="e.g. reddit.com" spellcheck="false">
+      <div class="add-form-btns">
+        <button id="confirmAddBtn">Save</button>
+        <button id="cancelAddBtn">✕</button>
+      </div>
+    </div>
+    <button id="extBtn" class="sidebar-action-btn">🧩 Extensions</button>
+    <div id="logoContainer"></div>
+    <button id="closeAllBtn" class="sidebar-action-btn">✕ Close All</button>
+    <button id="settingsBtn" class="sidebar-action-btn">⚙️ Settings</button>
+  </aside>
+
+  <div id="mainColumn">
+    <header id="topExtensionBar">
+      <div id="emptyTopUrlBar">
+        <button id="topStarBtn" class="nav-btn star-btn" title="Add to sidebar">☆</button>
+        <input type="text" id="topUrlInput" placeholder="Enter URL to open window or star to save..." spellcheck="false">
+      </div>
+    </header>
+
+    <div id="extPopupContainer">
+      <div id="extPopupHeader">
+        <span id="extPopupTitle">Extension</span>
+        <button id="closePopupBtn" title="Close menu">✕</button>
+      </div>
+      <div id="extPopupBody"></div>
+    </div>
+
+    <main id="workspace">
+      <div id="emptyState">
+        <h2>Click any logo on the left to open a mini view</h2>
+        <p>Click multiple logos to view them side-by-side.</p>
+      </div>
+      <div id="gridContainer"></div>
+    </main>
+  </div>
+  <script>
+// The Ad Picker and Volume buttons and their dropdowns (uses the same popup box as extensions)
+function addBuiltinButtons(stripEl, winId, webviewEl) {
+  const make = (tag, style, text) => {
+    const el = document.createElement(tag);
+    if (style) el.style.cssText = style;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  };
+  const buttonStyle = 'background:#313244;color:#cdd6f4;border:1px solid #45475a;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:12px;';
+  const tabId = (view) => { try { return view.getWebContentsId(); } catch (e) { return null; } };
+
+  async function adPanel(panel) {
+    const id = tabId(webviewEl);
+    const data = id && await window.extAPI.getHidden(id);
+    panel.replaceChildren();
+    if (!data || !data.host) {
+      panel.append(make('p', '', 'Open a website in this window first.'));
+      return;
+    }
+    const pick = make('button', buttonStyle, '🎯 Pick something to block');
+    pick.onclick = () => { closeExtPopup(); window.extAPI.pickElement(id); };
+    const settings = await window.extAPI.getBuiltins();
+    const youtube = make('div', 'display:flex;gap:8px;align-items:center;justify-content:space-between;');
+    const toggle = make('label');
+    toggle.className = 'switch';
+    toggle.style.flexShrink = '0';
+    const box = make('input');
+    box.type = 'checkbox';
+    box.checked = !!settings.ytRemove;
+    const knob = make('span');
+    knob.className = 'slider';
+    toggle.append(box, knob);
+    const mode = make('span', '', '');
+    const describe = () => { mode.textContent = box.checked ? 'YouTube: remove ads' : 'YouTube: auto-skip ads'; };
+    box.onchange = () => { describe(); window.extAPI.setBuiltin('ytRemove', box.checked); };
+    describe();
+    youtube.append(mode, toggle);
+    panel.replaceChildren(pick,
+      make('p', 'color:#a6adc8;', 'Hover over an ad and click it. Press Esc to cancel.'),
+      youtube,
+      make('p', 'color:#a6adc8;', 'Removing ads may cause delays, or need a refresh if a video breaks.'));
+    data.hidden.forEach(selector => {
+      const row = make('div', 'display:flex;gap:8px;align-items:center;');
+      const undo = make('button', buttonStyle, 'Unblock');
+      undo.onclick = async (e) => {
+        e.stopPropagation();
+        await window.extAPI.unhide(id, selector);
+        adPanel(panel);
+      };
+      const name = make('span', 'flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;', selector);
+      name.title = selector;
+      row.append(name, undo);
+      panel.append(row);
+    });
+  }
+
+  async function volumePanel(panel) {
+    for (const win of [openWindows.get(winId)]) {
+      const id = win.webview && tabId(win.webview);
+      if (!id) continue;
+      const current = await window.extAPI.getVolume(id);
+      const row = make('div', 'display:flex;flex-direction:column;gap:4px;');
+      const label = make('span', '', '');
+      const show = (v) => { label.textContent = `${v}%`; };
+      const slider = make('input', 'width:100%;');
+      slider.type = 'range';
+      slider.min = 0;
+      slider.max = 300;
+      // A third of the way along is 100%. Left of it is even steps, right of it grows exponentially to 600%
+      const toVolume = (pos) => Math.round((pos <= 100 ? pos : 100 * Math.pow(6, (pos - 100) / 200)) / 5) * 5;
+      const toPosition = (volume) => volume <= 100 ? volume : 100 + 200 * Math.log(volume / 100) / Math.log(6);
+      slider.value = Math.round(toPosition(current));
+      slider.oninput = async () => {
+        const volume = toVolume(Number(slider.value));
+        show(volume);
+        await window.extAPI.setVolume(id, volume);
+        document.dispatchEvent(new Event('volume-changed'));
+      };
+      const reset = make('button', buttonStyle, 'Reset to 100%');
+      reset.onclick = () => {
+        slider.value = 100;
+        slider.oninput();
+      };
+      show(current);
+      row.append(label, slider, reset);
+      panel.append(row);
+    }
+  }
+
+  // Shows a muted speaker when this window's site is turned all the way down
+  const refreshVolumeIcon = async () => {
+    const button = stripEl.querySelector('button[title="Volume"]');
+    const id = tabId(webviewEl);
+    if (!button || !id) return;
+    const volume = await window.extAPI.getVolume(id);
+    button.textContent = volume === 0 ? '🔇' : '🔊';
+  };
+  if (!webviewEl.volumeIconHooked) {
+    webviewEl.volumeIconHooked = true;
+    webviewEl.addEventListener('dom-ready', refreshVolumeIcon);
+    webviewEl.addEventListener('did-navigate', refreshVolumeIcon);
+    document.addEventListener('volume-changed', refreshVolumeIcon);
+  }
+
+  [['adpicker', 'Ad Blocker', '🛡', adPanel], ['volume', 'Volume', '🔊', volumePanel]].forEach(([key, title, icon, render]) => {
+    const popupKey = `${winId}:${key}`;
+    const btn = make('button', '', icon);
+    btn.className = 'pinned-ext-btn';
+    btn.title = title;
+    if (activePopupKey === popupKey) btn.classList.add('active');
+    btn.onclick = async (e) => {
+      e.stopPropagation();
+      const wasOpen = activePopupKey === popupKey;
+      closeExtPopup();
+      if (wasOpen) return;
+      activePopupKey = popupKey;
+      extPopupTitle.textContent = title;
+      const panel = make('div', 'width:100%;min-width:0;max-height:440px;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;font-size:12px;color:#cdd6f4;');
+      panel.onclick = (ev) => ev.stopPropagation();
+      extPopupBody.appendChild(panel);
+      extPopupContainer.style.width = '280px';
+      extPopupContainer.style.height = 'auto';
+      extPopupBody.style.flex = 'none';
+      extPopupBody.style.height = 'auto';
+      btn.classList.add('active');
+      await render(panel);
+      if (activePopupKey !== popupKey) return;
+      extPopupContainer.style.display = 'flex';
+      positionPopupUnderButton(btn);
+    };
+    if (key === 'adpicker') {
+      btn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" style="flex-shrink:0">' +
+        '<path d="M12 1 3 4.5V11c0 6 3.8 10.2 9 12 5.2-1.8 9-6 9-12V4.5z" fill="#e5353f"/>' +
+        '<circle cx="12" cy="11.5" r="5" fill="none" stroke="#fff" stroke-width="2.2"/>' +
+        '<path d="m8.5 15 7-7" stroke="#fff" stroke-width="2.2"/></svg>';
+    }
+    stripEl.appendChild(btn);
+  });
+  refreshVolumeIcon();
+  // Hide the buttons of tools that are switched off on the Extensions page
+  window.extAPI.getBuiltins().then(on => {
+    for (const [key, title] of [['adpicker', 'Ad Blocker'], ['volume', 'Volume']]) {
+      const button = stripEl.querySelector(`button[title="${title}"]`);
+      if (button && !on[key]) button.style.display = 'none';
+    }
+  });
+}
+  </script>
+  <script>
+    const logoContainer = document.getElementById('logoContainer');
+    const gridContainer = document.getElementById('gridContainer');
+    const emptyState = document.getElementById('emptyState');
+    const addBtn = document.getElementById('addBtn');
+    const addForm = document.getElementById('addForm');
+    const addInput = document.getElementById('addInput');
+    const confirmAddBtn = document.getElementById('confirmAddBtn');
+    const cancelAddBtn = document.getElementById('cancelAddBtn');
+    const extBtn = document.getElementById('extBtn');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const topExtensionBar = document.getElementById('topExtensionBar');
+    const emptyTopUrlBar = document.getElementById('emptyTopUrlBar');
+    const topUrlInput = document.getElementById('topUrlInput');
+    const topStarBtn = document.getElementById('topStarBtn');
+    const extPopupContainer = document.getElementById('extPopupContainer');
+    const extPopupTitle = document.getElementById('extPopupTitle');
+    const extPopupBody = document.getElementById('extPopupBody');
+    const closePopupBtn = document.getElementById('closePopupBtn');
+
+    const openWindows = new Map();
+    let windowIdCounter = 0;
+    let extWindowId = null;
+    let settingsWindowId = null;
+    let activePopupKey = null;
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, c =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes === 0) return '0 B';
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(1024));
+      return (bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2) + ' ' + sizes[i];
+    }
+    function closeExtPopup() {
+      extPopupContainer.style.display = 'none';
+      extPopupContainer.style.width = extPopupContainer.style.height = '';
+      extPopupBody.style.flex = extPopupBody.style.height = '';
+      extPopupBody.innerHTML = '';
+      activePopupKey = null;
+      document.querySelectorAll('.pinned-ext-btn').forEach(b => b.classList.remove('active'));
+    }
+
+    closePopupBtn.onclick = closeExtPopup;
+
+    // Size an extension's dropdown to its own page, as Chrome does
+    const MEASURE_POPUP = `(() => {
+      const root = document.documentElement;
+      const before = root.style.width;
+      root.style.width = 'max-content';
+      const box = root.getBoundingClientRect();
+      root.style.width = before;
+      return [Math.ceil(box.width), Math.ceil(Math.max(box.height, document.body.scrollHeight))];
+    })()`;
+
+    function autoSizePopup(view, btn) {
+      const fit = async () => {
+        if (!view.isConnected) return;
+        let size;
+        try { size = await view.executeJavaScript(MEASURE_POPUP); } catch (e) { return; }
+        if (!view.isConnected || !size[0] || !size[1]) return;
+        const clamp = (v, min, max) => Math.max(min, Math.min(v, max));
+        extPopupContainer.style.width = clamp(size[0] + 2, 200, Math.min(600, window.innerWidth - 20)) + 'px';
+        extPopupContainer.style.height = clamp(size[1] + 32, 80, Math.min(600, window.innerHeight - 20)) + 'px';
+        positionPopupUnderButton(btn);
+      };
+      // Measure again shortly after, since many extensions fill in their content late
+      view.addEventListener('dom-ready', () => [0, 200, 600, 1500].forEach(ms => setTimeout(fit, ms)));
+    }
+
+    document.addEventListener('click', (e) => {
+      if (
+        extPopupContainer.style.display === 'flex' &&
+        !extPopupContainer.contains(e.target) &&
+        !e.target.closest('.pinned-ext-btn')
+      ) {
+        closeExtPopup();
+      }
+    });
+
+    function positionPopupUnderButton(btn) {
+      const rect = btn.getBoundingClientRect();
+      const popupWidth = extPopupContainer.offsetWidth || 360;
+      const popupHeight = extPopupContainer.offsetHeight || 480;
+      let left = rect.right - popupWidth;
+      if (left < 130) left = Math.max(10, rect.left);
+      if (left + popupWidth > window.innerWidth - 10) left = window.innerWidth - popupWidth - 10;
+
+      let top = rect.bottom + 6;
+      if (top + popupHeight > window.innerHeight - 10) {
+        top = Math.max(10, window.innerHeight - popupHeight - 10);
+      }
+      extPopupContainer.style.left = left + 'px';
+      extPopupContainer.style.top = top + 'px';
+    }
+    async function populateWindowExtStrip(stripEl, winId, webviewEl) {
+      const list = await window.extAPI.getExtensions();
+      stripEl.innerHTML = '';
+
+      list
+        .filter(ext => ext.enabled && ext.popupUrl)
+        .forEach(ext => {
+          const btn = document.createElement('button');
+          btn.className = 'pinned-ext-btn';
+          btn.title = ext.name;
+          const popupKey = `${winId}:${ext.id}`;
+          if (activePopupKey === popupKey) btn.classList.add('active');
+
+          if (ext.iconUrl) {
+            const img = document.createElement('img');
+            img.src = ext.iconUrl;
+            btn.appendChild(img);
+          } else {
+            btn.textContent = ext.name.charAt(0).toUpperCase();
+          }
+
+          btn.onclick = async (e) => {
+            e.stopPropagation();
+            if (activePopupKey === popupKey) {
+              closeExtPopup();
+              return;
+            }
+
+            let wcId = null;
+            try { wcId = webviewEl.getWebContentsId(); } catch (err) {}
+
+            const popupUrl = await window.extAPI.openExtensionForTab(ext.id, wcId);
+            if (!popupUrl) return;
+
+            activePopupKey = popupKey;
+            extPopupTitle.textContent = ext.name;
+            extPopupBody.innerHTML = '';
+
+            const popupWebview = document.createElement('webview');
+            popupWebview.setAttribute('partition', 'persist:workspace');
+            popupWebview.setAttribute('allowpopups', '');
+            popupWebview.addEventListener('close', closeExtPopup);
+            popupWebview.src = popupUrl;
+            extPopupContainer.style.width = extPopupContainer.style.height = '';
+            extPopupBody.style.flex = extPopupBody.style.height = '';
+            autoSizePopup(popupWebview, btn);
+            extPopupBody.appendChild(popupWebview);
+
+            extPopupContainer.style.display = 'flex';
+            positionPopupUnderButton(btn);
+            document.querySelectorAll('.pinned-ext-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+          };
+
+          stripEl.appendChild(btn);
+        });
+
+      addBuiltinButtons(stripEl, winId, webviewEl);
+    }
+
+    async function renderAllWindowExtensions() {
+      for (const [winId, win] of openWindows.entries()) {
+        if (win.extStrip && win.webview) {
+          await populateWindowExtStrip(win.extStrip, winId, win.webview);
+        }
+      }
+    }
+    function getSites() {
+      return JSON.parse(localStorage.getItem('savedSites') || '["https://youtube.com","https://google.com","https://wikipedia.org"]');
+    }
+
+    function saveSites(sites) {
+      localStorage.setItem('savedSites', JSON.stringify(sites));
+      renderSidebar();
+      updateTopStarState();
+      openWindows.forEach(w => { if (w.updateStar) w.updateStar(); });
+    }
+
+    function normalizeUrl(input) {
+      let url = input.trim();
+      if (!url) return null;
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      try { return new URL(url).href; } catch (e) { return null; }
+    }
+
+    // Like Chrome's address bar: web addresses open, anything else is a Google search
+    function omniboxUrl(input) {
+      const text = input.trim();
+      if (!text) return null;
+      const looksLikeAddress = /^https?:\/\//i.test(text) ||
+        (!/\s/.test(text) && /^(localhost|[^/?#:@]+\.[^/?#:@.]{2,}|(\d{1,3}\.){3}\d{1,3})(:\d+)?([/?#]|$)/i.test(text));
+      return (looksLikeAddress && normalizeUrl(text)) ||
+        'https://www.google.com/search?q=' + encodeURIComponent(text);
+    }
+
+    function openNewTab() {
+      const home = 'https://www.google.com/';
+      const { urlInput, webview } = openWindows.get(createWindow(home));
+      urlInput.value = '';
+      urlInput.placeholder = 'Search Google or type a URL';
+      urlInput.focus();
+      // Keep the cursor in the address box while the page loads, unless you have clicked elsewhere
+      webview.addEventListener('did-finish-load', () => {
+        if (document.activeElement === webview || document.activeElement === document.body) urlInput.focus();
+        if (webview.getURL() === home && document.activeElement === urlInput) urlInput.select();
+      }, { once: true });
+      webview.addEventListener('did-navigate', (e) => {
+        if (e.url === home) urlInput.value = '';
+      });
+    }
+
+    function normalizeExactPage(urlStr) {
+      try {
+        const formatted = normalizeUrl(urlStr);
+        if (!formatted) return null;
+        const u = new URL(formatted);
+        const host = u.hostname.replace(/^www\./i, '').toLowerCase();
+        const pathname = u.pathname.replace(/\/+$/, '') || '/';
+        return `${host}${pathname}${u.search}${u.hash}`;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function isSiteSaved(urlStr) {
+      const target = normalizeExactPage(urlStr);
+      if (!target) return false;
+      return getSites().some(s => normalizeExactPage(s) === target);
+    }
+
+    function updateTopStarState() {
+      const saved = isSiteSaved(topUrlInput.value);
+      topStarBtn.textContent = saved ? '★' : '☆';
+      topStarBtn.classList.toggle('starred', saved);
+    }
+
+    topUrlInput.addEventListener('input', updateTopStarState);
+    topUrlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const formatted = omniboxUrl(topUrlInput.value);
+        if (formatted) {
+          topUrlInput.value = '';
+          updateTopStarState();
+          createWindow(formatted);
+        }
+      }
+    });
+
+    topStarBtn.addEventListener('click', () => {
+      const formatted = normalizeUrl(topUrlInput.value);
+      if (!formatted) return;
+      const target = normalizeExactPage(formatted);
+      const sites = getSites();
+      saveSites(
+        isSiteSaved(formatted)
+          ? sites.filter(s => normalizeExactPage(s) !== target)
+          : [...sites, formatted]
+      );
+    });
+    function updateGridLayout() {
+      const count = openWindows.size;
+      emptyState.style.display = count === 0 ? 'block' : 'none';
+      topExtensionBar.style.display = count === 0 ? 'flex' : 'none';
+      gridContainer.style.display = count === 0 ? 'none' : 'grid';
+      if (count > 0) {
+        const cols = Math.ceil(Math.sqrt(count));
+        const rows = Math.ceil(count / cols);
+        gridContainer.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+        gridContainer.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+      }
+    }
+
+    function syncHighlights() {
+      const activePages = new Set([...openWindows.values()].map(w => normalizeExactPage(w.url)).filter(Boolean));
+      document.querySelectorAll('.logo-box').forEach(b => {
+        b.classList.toggle('active', activePages.has(normalizeExactPage(b.dataset.url)));
+      });
+      extBtn.classList.toggle('active', extWindowId !== null);
+      settingsBtn.classList.toggle('active', settingsWindowId !== null);
+    }
+
+    function renderSidebar() {
+      const sites = getSites();
+      logoContainer.innerHTML = '';
+      sites.forEach(url => {
+        const row = document.createElement('div');
+        row.className = 'sidebar-item';
+
+        const rm = document.createElement('button');
+        rm.className = 'sidebar-remove-btn';
+        rm.textContent = '✕';
+        rm.title = 'Remove site';
+        rm.onclick = (e) => {
+          e.stopPropagation();
+          const target = normalizeExactPage(url);
+          for (const [id, win] of openWindows.entries()) {
+            if (normalizeExactPage(win.url) === target) closeWindow(id);
+          }
+          saveSites(getSites().filter(s => normalizeExactPage(s) !== target));
+        };
+
+        const box = document.createElement('div');
+        box.className = 'logo-box';
+        box.dataset.url = url;
+        box.title = url;
+
+        const cleanHost = new URL(url).hostname.replace('www.', '');
+        const badge = document.createElement('div');
+        badge.className = 'fallback-icon';
+        badge.textContent = cleanHost.charAt(0).toUpperCase();
+
+        box.append(badge);
+
+        window.extAPI.getFaviconData(url).then(dataUrl => {
+          if (dataUrl) {
+            const img = document.createElement('img');
+            img.src = dataUrl;
+            badge.replaceWith(img);
+          }
+        });
+
+        box.onclick = () => createWindow(url);
+
+        row.append(rm, box);
+        logoContainer.appendChild(row);
+      });
+      syncHighlights();
+    }
+
+    function closeWindow(id) {
+      const win = openWindows.get(id);
+      if (win) {
+        if (activePopupKey && activePopupKey.startsWith(id + ':')) closeExtPopup();
+        win.card.remove();
+        openWindows.delete(id);
+        if (id === extWindowId) extWindowId = null;
+        if (id === settingsWindowId) settingsWindowId = null;
+        syncHighlights();
+        updateGridLayout();
+      }
+    }
+    function toggleSettingsTab() {
+      if (settingsWindowId !== null) {
+        closeWindow(settingsWindowId);
+        return;
+      }
+
+      const id = ++windowIdCounter;
+      settingsWindowId = id;
+
+      const card = document.createElement('div');
+      card.className = 'mini-window';
+
+      const header = document.createElement('div');
+      header.className = 'window-header';
+
+      const urlInput = document.createElement('input');
+      urlInput.className = 'url-input';
+      urlInput.value = 'chrome://settings';
+      urlInput.readOnly = true;
+
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'nav-btn close-win-btn';
+      closeBtn.textContent = '✕';
+      closeBtn.title = 'Close window';
+      closeBtn.onclick = () => closeWindow(id);
+
+      header.append(urlInput, closeBtn);
+
+      const page = document.createElement('div');
+      page.className = 'ext-page';
+
+      const topBar = document.createElement('div');
+      topBar.className = 'ext-top-bar';
+      topBar.innerHTML = `<h1>⚙️ Settings</h1>`;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'settings-wrap';
+
+      const engineCard = document.createElement('div');
+      engineCard.className = 'ext-card';
+      engineCard.innerHTML = `
+        <div class="ext-info">
+          <h3>About Browser — Chromium & App Engine</h3>
+          <p class="ext-desc" style="margin-top:4px;">Keep your built-in Chromium engine up to date with the latest security patches. The app will briefly close and reopen automatically during an update.</p>
+        </div>
+        <div>
+          <div class="stat-row"><span>Chromium Engine</span><span id="verChromium" class="stat-val">Loading...</span></div>
+          <div class="stat-row" style="border-bottom:none;"><span>Electron Runtime</span><span id="verElectron" class="stat-val">Loading...</span></div>
+        </div>
+        <div class="ext-card-bottom">
+          <span id="engineToast" class="ext-toast"></span>
+          <div class="ext-card-btns">
+            <button id="updateAppBtn" class="chrome-btn">Update App Engine</button>
+          </div>
+        </div>
+      `;
+      const storageCard = document.createElement('div');
+      storageCard.className = 'ext-card';
+      storageCard.innerHTML = `
+        <div class="ext-info">
+          <h3>Privacy and security — Storage & Cache</h3>
+          <p class="ext-desc" style="margin-top:4px;">View disk space used by cached files, site storage, and login cookies on your PC.</p>
+        </div>
+        <div id="storageStatsBox">
+          <div class="stat-row"><span>Cached images and files</span><span id="statCache" class="stat-val">Calculating...</span></div>
+          <div class="stat-row"><span>Cookies and site data (logins)</span><span id="statData" class="stat-val">Calculating...</span></div>
+          <div class="stat-row" style="border-bottom:none;"><span>Total disk usage on PC</span><span id="statTotal" class="stat-val">Calculating...</span></div>
+        </div>
+        <div class="ext-card-bottom">
+          <span id="settingsToast" class="ext-toast"></span>
+          <div class="ext-card-btns">
+            <button id="clearCacheBtn" class="chrome-outline-btn">Clear Cache Only</button>
+            <button id="clearAllDataBtn" class="chrome-danger-btn">Delete Cache & Cookies</button>
+          </div>
+        </div>
+      `;
+
+      wrap.append(engineCard, storageCard);
+      page.append(topBar, wrap);
+      card.append(header, page);
+      gridContainer.appendChild(card);
+
+      async function refreshStats() {
+        const versions = await window.extAPI.getAppVersions();
+        engineCard.querySelector('#verChromium').textContent = 'v' + versions.chromium;
+        engineCard.querySelector('#verElectron').textContent = 'v' + versions.electron;
+
+        const stats = await window.extAPI.getStorageStats();
+        storageCard.querySelector('#statCache').textContent = formatBytes(stats.cacheBytes);
+        storageCard.querySelector('#statData').textContent = formatBytes(stats.dataBytes);
+        storageCard.querySelector('#statTotal').textContent = formatBytes(stats.totalBytes);
+      }
+
+      engineCard.querySelector('#updateAppBtn').onclick = async () => {
+        const btn = engineCard.querySelector('#updateAppBtn');
+        const toast = engineCard.querySelector('#engineToast');
+        btn.disabled = true;
+        toast.textContent = 'Checking for updates...';
+        const message = await window.extAPI.updateAppEngine();
+        if (typeof message === 'string') {
+          toast.textContent = message;
+          btn.disabled = message.startsWith('Installing');
+        }
+      };
+
+      storageCard.querySelector('#clearCacheBtn').onclick = async () => {
+        const toast = storageCard.querySelector('#settingsToast');
+        toast.textContent = 'Clearing cache...';
+        await window.extAPI.clearStorageData(false);
+        await refreshStats();
+        toast.textContent = 'Cache cleared (logins kept)';
+        setTimeout(() => { toast.textContent = ''; }, 3000);
+      };
+
+      storageCard.querySelector('#clearAllDataBtn').onclick = async () => {
+        const toast = storageCard.querySelector('#settingsToast');
+        toast.textContent = 'Deleting cache & cookies...';
+        await window.extAPI.clearStorageData(true);
+        await refreshStats();
+        toast.textContent = 'All cache and cookies deleted';
+        setTimeout(() => { toast.textContent = ''; }, 3000);
+      };
+
+      openWindows.set(id, { url: 'chrome://settings', card });
+      refreshStats();
+      syncHighlights();
+      updateGridLayout();
+    }
+    function toggleExtensionsTab() {
+      if (extWindowId !== null) {
+        closeWindow(extWindowId);
+        return;
+      }
+
+      const id = ++windowIdCounter;
+      extWindowId = id;
+
+      const card = document.createElement('div');
+      card.className = 'mini-window';
+
+      const header = document.createElement('div');
+      header.className = 'window-header';
+
+      const urlInput = document.createElement('input');
+      urlInput.className = 'url-input';
+      urlInput.value = 'chrome://extensions';
+      urlInput.readOnly = true;
+
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'nav-btn close-win-btn';
+      closeBtn.textContent = '✕';
+      closeBtn.title = 'Close window';
+      closeBtn.onclick = () => closeWindow(id);
+
+      header.append(urlInput, closeBtn);
+
+      const page = document.createElement('div');
+      page.className = 'ext-page';
+
+      const topBar = document.createElement('div');
+      topBar.className = 'ext-top-bar';
+      topBar.innerHTML = `<h1>🧩 Extensions</h1>`;
+
+      const actions = document.createElement('div');
+      actions.className = 'ext-actions';
+
+      const openStoreBtn = document.createElement('button');
+      openStoreBtn.className = 'chrome-outline-btn';
+      openStoreBtn.textContent = 'Open Web Store ↗';
+
+      const updateBtn = document.createElement('button');
+      updateBtn.className = 'chrome-outline-btn';
+      updateBtn.textContent = 'Update';
+
+      const loadBtn = document.createElement('button');
+      loadBtn.className = 'chrome-outline-btn';
+      loadBtn.textContent = 'Load unpacked';
+
+      actions.append(openStoreBtn, updateBtn, loadBtn);
+      topBar.appendChild(actions);
+
+      const storeBar = document.createElement('div');
+      storeBar.className = 'ext-store-bar';
+
+      const storeInput = document.createElement('input');
+      storeInput.className = 'store-input';
+      storeInput.placeholder = 'Paste Chrome Web Store URL or Extension ID (e.g. ddkjiahejlhfcafbddmgiahcphecmpfh)';
+
+      const installStoreBtn = document.createElement('button');
+      installStoreBtn.className = 'chrome-btn';
+      installStoreBtn.textContent = 'Add to Workspace';
+
+      const toast = document.createElement('span');
+      toast.className = 'ext-toast';
+
+      storeBar.append(storeInput, installStoreBtn, toast);
+
+      const grid = document.createElement('div');
+      grid.className = 'ext-grid';
+
+      page.append(topBar, storeBar, grid);
+      card.append(header, page);
+      gridContainer.appendChild(card);
+      async function renderExtensions() {
+        const list = await window.extAPI.getExtensions();
+        renderAllWindowExtensions();
+        const builtinOn = await window.extAPI.getBuiltins();
+        grid.innerHTML = '';
+
+        [['adpicker', '🛡', 'Ad Blocker', 'Built-in ad and tracker blocking, element picker and YouTube ad skipping.'],
+         ['volume', '🔊', 'Volume', 'Built-in volume control for each site.']].forEach(([key, icon, name, description]) => {
+          const card = document.createElement('div');
+          card.className = 'ext-card';
+          card.innerHTML = `
+            <div class="ext-card-top">
+              <div class="ext-icon">${icon}</div>
+              <div class="ext-info">
+                <h3>${name}<span class="ext-version">Built in</span></h3>
+                <p class="ext-desc">${description}</p>
+              </div>
+            </div>
+            <div class="ext-card-bottom">
+              <div class="ext-card-btns"></div>
+              <label class="switch">
+                <input type="checkbox" ${builtinOn[key] ? 'checked' : ''}>
+                <span class="slider"></span>
+              </label>
+            </div>
+          `;
+          card.querySelector('input').onchange = async (e) => {
+            closeExtPopup();
+            await window.extAPI.setBuiltin(key, e.target.checked);
+            renderExtensions();
+          };
+          grid.appendChild(card);
+        });
+
+        if (list.length === 0) {
+          grid.insertAdjacentHTML('beforeend', `<p style="color:#9aa0a6; grid-column: 1/-1; text-align:center; margin-top:40px;">No extensions installed. Open the <b>Chrome Web Store</b> and paste an extension URL above to install.</p>`);
+          return;
+        }
+
+        list.forEach(ext => {
+          const extCard = document.createElement('div');
+          extCard.className = 'ext-card';
+          const iconHtml = ext.iconUrl ? `<img src="${escapeHtml(ext.iconUrl)}">` : '🧩';
+
+          extCard.innerHTML = `
+            <div class="ext-card-top">
+              <div class="ext-icon">${iconHtml}</div>
+              <div class="ext-info">
+                <h3>${escapeHtml(ext.name)}<span class="ext-version">${escapeHtml(ext.version)}</span></h3>
+                <p class="ext-desc">${escapeHtml(ext.description)}</p>
+              </div>
+            </div>
+            <div class="ext-card-bottom">
+              <div class="ext-card-btns">
+                <button class="chrome-outline-btn remove-ext-btn">Remove</button>
+              </div>
+              <label class="switch">
+                <input type="checkbox" ${ext.enabled ? 'checked' : ''}>
+                <span class="slider"></span>
+              </label>
+            </div>
+          `;
+
+          extCard.querySelector('.remove-ext-btn').onclick = async () => {
+            if (activePopupKey && activePopupKey.endsWith(':' + ext.id)) closeExtPopup();
+            await window.extAPI.removeExtension(ext.path);
+            renderExtensions();
+          };
+
+          extCard.querySelector('input[type="checkbox"]').onchange = async () => {
+            if (activePopupKey && activePopupKey.endsWith(':' + ext.id)) closeExtPopup();
+            await window.extAPI.toggleExtension(ext.path);
+            renderExtensions();
+          };
+
+          grid.appendChild(extCard);
+        });
+      }
+
+      openStoreBtn.onclick = () => {
+        const storeHost = 'chromewebstore' + '.google.com';
+        createWindow('https://' + storeHost);
+      };
+
+      installStoreBtn.onclick = async () => {
+        const val = storeInput.value.trim();
+        if (!val) return;
+        installStoreBtn.disabled = true;
+        toast.textContent = 'Downloading & verifying CRX...';
+        const res = await window.extAPI.installFromStore(val);
+        installStoreBtn.disabled = false;
+        if (res.ok) {
+          storeInput.value = '';
+          toast.textContent = 'Extension installed!';
+          renderExtensions();
+        } else {
+          toast.textContent = 'Error: ' + res.error;
+        }
+        setTimeout(() => { toast.textContent = ''; }, 4000);
+      };
+
+      updateBtn.onclick = async () => {
+        updateBtn.disabled = true;
+        toast.textContent = 'Checking for updates...';
+        const res = await window.extAPI.updateAll();
+        updateBtn.disabled = false;
+        toast.textContent = res.updatedCount > 0
+          ? `Updated ${res.updatedCount} extension(s)`
+          : 'Extensions updated';
+        setTimeout(() => { toast.textContent = ''; }, 3000);
+        renderExtensions();
+      };
+
+      loadBtn.onclick = async () => {
+        await window.extAPI.loadUnpacked();
+        renderExtensions();
+      };
+
+      openWindows.set(id, { url: 'chrome://extensions', card });
+      renderExtensions();
+      syncHighlights();
+      updateGridLayout();
+    }
+    function createWindow(initialUrl) {
+      const id = ++windowIdCounter;
+      const card = document.createElement('div');
+      card.className = 'mini-window';
+
+      const header = document.createElement('div');
+      header.className = 'window-header';
+
+      const backBtn = document.createElement('button');
+      backBtn.className = 'nav-btn'; backBtn.textContent = '←'; backBtn.title = 'Back';
+      const fwdBtn = document.createElement('button');
+      fwdBtn.className = 'nav-btn'; fwdBtn.textContent = '→'; fwdBtn.title = 'Forward';
+      const relBtn = document.createElement('button');
+      relBtn.className = 'nav-btn'; relBtn.textContent = '↻'; relBtn.title = 'Reload';
+      const starBtn = document.createElement('button');
+      starBtn.className = 'nav-btn star-btn';
+
+      const urlInput = document.createElement('input');
+      urlInput.className = 'url-input';
+      urlInput.value = initialUrl;
+      urlInput.spellcheck = false;
+
+      const extStrip = document.createElement('div');
+      extStrip.className = 'window-ext-strip';
+
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'nav-btn close-win-btn';
+      closeBtn.textContent = '✕';
+      closeBtn.title = 'Close window';
+
+      header.append(backBtn, fwdBtn, relBtn, starBtn, urlInput, extStrip, closeBtn);
+
+      const webview = document.createElement('webview');
+      webview.setAttribute('partition', 'persist:workspace');
+      webview.setAttribute('allowpopups', '');
+      webview.src = initialUrl;
+      webview.addEventListener('focus', closeExtPopup);
+
+      webview.addEventListener('dom-ready', () => {
+        const wcId = webview.getWebContentsId();
+        card.addEventListener('mousedown', () => window.extAPI.selectTab(wcId));
+      });
+
+      card.append(header, webview);
+      gridContainer.appendChild(card);
+      function updateStar() {
+        const cur = urlInput.value;
+        const saved = isSiteSaved(cur);
+        starBtn.textContent = saved ? '★' : '☆';
+        starBtn.classList.toggle('starred', saved);
+        starBtn.title = saved ? 'Remove from sidebar' : 'Add to sidebar';
+      }
+
+      webview.addEventListener('did-navigate', (e) => {
+        urlInput.value = e.url;
+        const rec = openWindows.get(id);
+        if (rec) rec.url = e.url;
+        updateStar();
+        syncHighlights();
+      });
+
+      webview.addEventListener('did-navigate-in-page', (e) => {
+        if (e.isMainFrame) {
+          urlInput.value = e.url;
+          const rec = openWindows.get(id);
+          if (rec) rec.url = e.url;
+          updateStar();
+          syncHighlights();
+        }
+      });
+
+      backBtn.onclick = () => { if (webview.canGoBack()) webview.goBack(); };
+      fwdBtn.onclick = () => { if (webview.canGoForward()) webview.goForward(); };
+      relBtn.onclick = () => webview.reload();
+      closeBtn.onclick = () => closeWindow(id);
+      starBtn.onclick = () => {
+        const cur = urlInput.value;
+        const target = normalizeExactPage(cur);
+        if (!target) return;
+        const sites = getSites();
+        saveSites(
+          isSiteSaved(cur)
+            ? sites.filter(s => normalizeExactPage(s) !== target)
+            : [...sites, cur]
+        );
+      };
+
+      urlInput.onfocus = () => urlInput.select();
+      urlInput.onkeydown = (e) => {
+        if (e.key === 'Enter') {
+          const formatted = omniboxUrl(urlInput.value);
+          if (formatted) { webview.loadURL(formatted); urlInput.blur(); }
+        }
+      };
+
+      openWindows.set(id, { url: initialUrl, card, updateStar, extStrip, webview, urlInput });
+      populateWindowExtStrip(extStrip, id, webview);
+      updateStar();
+      syncHighlights();
+      updateGridLayout();
+      return id;
+    }
+
+    function openAddForm() {
+      addBtn.style.display = 'none';
+      addForm.style.display = 'flex';
+      addInput.value = '';
+      addInput.focus();
+    }
+
+    function closeAddForm() {
+      addForm.style.display = 'none';
+      addBtn.style.display = 'block';
+    }
+
+    function submitNewSite() {
+      const formatted = normalizeUrl(addInput.value);
+      if (formatted && !isSiteSaved(formatted)) {
+        saveSites([...getSites(), formatted]);
+      }
+      closeAddForm();
+    }
+
+    document.getElementById('newTabBtn').onclick = openNewTab;
+    addBtn.onclick = openAddForm;
+    confirmAddBtn.onclick = submitNewSite;
+    cancelAddBtn.onclick = closeAddForm;
+    addInput.onkeydown = (e) => {
+      if (e.key === 'Enter') submitNewSite();
+      if (e.key === 'Escape') closeAddForm();
+    };
+
+    extBtn.onclick = toggleExtensionsTab;
+    settingsBtn.onclick = toggleSettingsTab;
+    document.getElementById('closeAllBtn').onclick = () => [...openWindows.keys()].forEach(closeWindow);
+
+    window.extAPI.onOpenTab(url => createWindow(url));
+    window.extAPI.onCloseTab(wcId => {
+      for (const [id, win] of openWindows.entries()) {
+        let current = null;
+        try { current = win.webview && win.webview.getWebContentsId(); } catch (err) {}
+        if (current === wcId) { closeWindow(id); return; }
+      }
+    });
+
+    renderSidebar();
+    updateGridLayout();
+  </script>
+</body>
+</html>
